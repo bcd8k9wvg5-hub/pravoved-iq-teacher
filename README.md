@@ -1,0 +1,1 @@
+# pravoved-iq-teacher
