@@ -1,21 +1,87 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Правовед IQ — учитель</title><style>
-html,body{min-height:100%;font:16px system-ui;background:#101a33;color:#fff;margin:0;padding:0}.wrap{display:block!important;visibility:visible!important;max-width:950px;margin:20px auto;padding:20px}.card{display:block;background:#1b2a48;color:#fff;padding:22px;border-radius:16px;margin:15px 0;min-height:80px}#login:not(.hidden){display:block!important;visibility:visible!important}#login input,#login button{display:inline-block;visibility:visible}input,select,button{padding:12px;border-radius:9px;font:inherit;margin:5px}input,select{background:#0e1930;color:white;border:1px solid #536783}button{background:#55aaff;color:#071426;border:0;font-weight:bold;cursor:pointer}.hidden{display:none}.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.status{color:#ffd477;min-height:22px}.tablebox{overflow:auto}table{border-collapse:collapse;width:100%;min-width:620px}td,th{text-align:left;padding:10px;border-bottom:1px solid #40516f}.codes{display:flex;gap:8px;flex-wrap:wrap}.code{font:700 19px monospace;background:#0d1930;padding:8px;border-radius:8px}
-</style></head><body><main class="wrap">
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Правовед IQ — кабинет учителя</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#101a33;color:#fff;font:16px Arial,sans-serif}
+body{padding:20px}
+h1{font-size:26px;margin:0 0 22px}
+h2{font-size:20px;margin:0 0 14px}
+.panel{display:block!important;visibility:visible!important;background:#1b2a48;border:1px solid #40516f;border-radius:14px;padding:20px;margin:0 0 18px;max-width:950px}
+label{display:block;margin:12px 0 6px}
+input,select,button{display:block;width:100%;max-width:440px;min-height:46px;margin:8px 0;padding:12px;border-radius:8px;font:inherit}
+input,select{background:#0e1930;color:#fff;border:1px solid #7186a6}
+button{background:#55aaff;color:#071426;border:0;font-weight:bold}
+.status{color:#ffd477;min-height:22px;overflow-wrap:anywhere}
+#teacherApp{display:none}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.row>div{flex:1;min-width:220px}
+.tablebox{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:620px}
+td,th{text-align:left;padding:10px;border-bottom:1px solid #40516f}
+</style>
+</head>
+<body>
 <h1>⚖️ Правовед IQ — кабинет учителя</h1>
-<section class="card" id="login"><h2>Вход учителя</h2><p>Введите единый пароль учителя.</p><div class="row"><input id="password" type="password" autocomplete="current-password" placeholder="Пароль учителя"><button id="loginBtn">Войти</button></div><p class="status" id="loginMsg"></p></section>
-<section id="app" class="hidden">
-<section class="card"><div class="row"><h2>Создать код для класса</h2><button id="logout">Выйти</button></div><div class="row"><label>Вариант <select id="variant"><option value="1">Вариант 1</option><option value="2">Вариант 2</option></select></label><label>Код для класса <input id="customCode" type="text" maxlength="40" placeholder="Придумайте код"></label><button id="make">Создать код на 2 часа</button></div><p class="status" id="codeMsg"></p><div class="codes" id="codes"></div><p class="status">Код действует 2 часа и подходит всему классу. Ученики смогут начать тест по одному разу.</p></section>
-<section class="card"><div class="row"><h2>Результаты учеников</h2><button id="refresh">Обновить</button></div><div class="tablebox"><table><thead><tr><th>Фамилия и имя</th><th>Вариант</th><th>Баллы</th><th>Статус</th><th>Начало</th><th>Завершение</th></tr></thead><tbody id="rows"></tbody></table></div><p class="status" id="resultMsg"></p></section>
-</section></main><script>
-const URL="https://tfmyoffrpaqubgesnqoj.supabase.co",KEY="sb_publishable_obnM0kZ6JPLrOtj5JFnKvw_z-a9paVz",API=URL+"/functions/v1/pravoved-api",$=x=>document.getElementById(x);
-let teacherToken="";try{sessionStorage.removeItem("teacherToken")}catch(e){}
-async function request(data,login=false){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY,"Authorization":"Bearer "+(login?"":teacherToken)},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw Error(j.error||"Ошибка запроса");return j}
-function show(ok){$("login").classList.toggle("hidden",!ok);$("app").classList.toggle("hidden",!ok);if(ok)load()}
-async function login(){try{$("loginMsg").textContent="Проверяем…";const d=await request({action:"teacher_login",password:$("password").value},true);teacherToken=d.token;sessionStorage.setItem("teacherToken",teacherToken);$("password").value="";$("loginMsg").textContent="";show(true)}catch(e){$("loginMsg").textContent=e.message}}
-$("loginBtn").onclick=login;$("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
-show(false);$("logout").onclick=()=>{teacherToken="";sessionStorage.removeItem("teacherToken");show(false)};
-$("make").onclick=async()=>{try{$("codes").innerHTML="";$("codeMsg").textContent="Создаём…";const d=await request({action:"teacher_codes",variant:Number($("variant").value),code:$("customCode").value});const el=document.createElement("span");el.className="code";el.textContent=d.code;$("codes").appendChild(el);$("codeMsg").textContent="Код действует до: "+new Date(d.expires_at).toLocaleString("ru-RU")+". Передайте его классу."; $("customCode").value=""}catch(e){$("codeMsg").textContent=e.message}};
-$("refresh").onclick=load;async function load(){try{$("resultMsg").textContent="Загружаем…";const d=await request({action:"teacher_results"});$("rows").innerHTML="";if(!d.results.length){$("rows").innerHTML="<tr><td colspan='6'>Пока нет результатов</td></tr>"}d.results.forEach(x=>{const tr=document.createElement("tr"),v=[x.last_name+" "+x.first_name,"Вариант "+x.variant,x.score===null?"—":x.score+" / 10",x.status==="completed"?"Завершён":"В процессе",fmt(x.started_at),fmt(x.submitted_at)];v.forEach(s=>{const td=document.createElement("td");td.textContent=s;tr.appendChild(td)});$("rows").appendChild(tr)});$("resultMsg").textContent="Записей: "+d.results.length}catch(e){$("resultMsg").textContent=e.message}}
-function fmt(x){return x?new Date(x).toLocaleString("ru-RU"):"—"}
-</script></body></html>
+<div id="loginPanel" class="panel" style="display:block!important;visibility:visible!important">
+<h2>Вход учителя</h2>
+<p>Введите единый пароль учителя.</p>
+<label for="password">Пароль учителя</label>
+<input id="password" type="password" autocomplete="current-password" placeholder="Пароль учителя">
+<button id="loginBtn" type="button">Войти</button>
+<p class="status" id="loginMsg"></p>
+</div>
+<div id="teacherApp">
+<div class="panel">
+<div class="row"><div><h2>Создать код для класса</h2></div><div><button id="logout" type="button">Выйти</button></div></div>
+<div class="row">
+<div><label for="variant">Вариант</label><select id="variant"><option value="1">Вариант 1</option><option value="2">Вариант 2</option></select></div>
+<div><label for="customCode">Код для класса</label><input id="customCode" type="text" maxlength="40" placeholder="Придумайте код"></div>
+<div><button id="make" type="button">Создать код на 2 часа</button></div>
+</div>
+<p class="status" id="codeMsg"></p><p>Код действует 2 часа и подходит всему классу. Каждый ученик сможет пройти тест один раз.</p>
+</div>
+<div class="panel">
+<div class="row"><div><h2>Результаты учеников</h2></div><div><button id="refresh" type="button">Обновить</button></div></div>
+<div class="tablebox"><table><thead><tr><th>Фамилия и имя</th><th>Вариант</th><th>Баллы</th><th>Статус</th><th>Начало</th><th>Завершение</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="status" id="resultMsg"></p>
+</div>
+</div>
+<script>
+const URL="https://tfmyoffrpaqubgesnqoj.supabase.co";
+const KEY="sb_publishable_obnM0kZ6JPLrOtj5JFnKvw_z-a9paVz";
+const API=URL+"/functions/v1/pravoved-api";
+const $=id=>document.getElementById(id);
+let teacherToken="";
+async function request(data,login=false){
+ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY,"Authorization":"Bearer "+(login?"":teacherToken)},body:JSON.stringify(data)});
+ const j=await r.json();if(!r.ok)throw Error(j.error||"Ошибка запроса");return j;
+}
+function showApp(ok){$("loginPanel").style.display=ok?"none":"block";$("teacherApp").style.display=ok?"block":"none";if(ok)load();}
+async function login(){
+ try{$("loginMsg").textContent="Проверяем…";const d=await request({action:"teacher_login",password:$("password").value},true);teacherToken=d.token;$("password").value="";$("loginMsg").textContent="";showApp(true);}
+ catch(e){$("loginMsg").textContent=e.message;}
+}
+$("loginBtn").addEventListener("click",login);
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")login();});
+$("logout").addEventListener("click",()=>{teacherToken="";showApp(false);});
+$("make").addEventListener("click",async()=>{
+ try{$("codeMsg").textContent="Создаём…";const d=await request({action:"teacher_codes",variant:Number($("variant").value),code:$("customCode").value});$("codeMsg").textContent="Код: "+d.code+". Действует до: "+new Date(d.expires_at).toLocaleString("ru-RU");$("customCode").value="";}
+ catch(e){$("codeMsg").textContent=e.message;}
+});
+$("refresh").addEventListener("click",load);
+async function load(){
+ try{$("resultMsg").textContent="Загружаем…";const d=await request({action:"teacher_results"});$("rows").innerHTML="";
+ if(!d.results.length)$("rows").innerHTML="<tr><td colspan='6'>Пока нет результатов</td></tr>";
+ d.results.forEach(x=>{const tr=document.createElement("tr");const values=[x.last_name+" "+x.first_name,"Вариант "+x.variant,x.score===null?"—":x.score+" / 10",x.status==="completed"?"Завершён":"В процессе",fmt(x.started_at),fmt(x.submitted_at)];values.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});$("rows").appendChild(tr);});
+ $("resultMsg").textContent="Записей: "+d.results.length;
+ }catch(e){$("resultMsg").textContent=e.message;}
+}
+function fmt(v){return v?new Date(v).toLocaleString("ru-RU"):"—";}
+showApp(false);
+</script>
+</body>
+</html>
