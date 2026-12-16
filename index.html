@@ -1,87 +1,23 @@
 <!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Правовед IQ — кабинет учителя</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Правовед IQ — кабинет учителя</title>
 <style>
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:#101a33;color:#fff;font:16px Arial,sans-serif}
-body{padding:20px}
-h1{font-size:26px;margin:0 0 22px}
-h2{font-size:20px;margin:0 0 14px}
-.panel{display:block!important;visibility:visible!important;background:#1b2a48;border:1px solid #40516f;border-radius:14px;padding:20px;margin:0 0 18px;max-width:950px}
-label{display:block;margin:12px 0 6px}
-input,select,button{display:block;width:100%;max-width:440px;min-height:46px;margin:8px 0;padding:12px;border-radius:8px;font:inherit}
-input,select{background:#0e1930;color:#fff;border:1px solid #7186a6}
-button{background:#55aaff;color:#071426;border:0;font-weight:bold}
-.status{color:#ffd477;min-height:22px;overflow-wrap:anywhere}
-#teacherApp{display:none}
-.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
-.row>div{flex:1;min-width:220px}
-.tablebox{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:620px}
-td,th{text-align:left;padding:10px;border-bottom:1px solid #40516f}
-</style>
-</head>
-<body>
-<h1>⚖️ Правовед IQ — кабинет учителя</h1>
-<div id="loginPanel" class="panel" style="display:block!important;visibility:visible!important">
-<h2>Вход учителя</h2>
-<p>Введите единый пароль учителя.</p>
-<label for="password">Пароль учителя</label>
-<input id="password" type="password" autocomplete="current-password" placeholder="Пароль учителя">
-<button id="loginBtn" type="button">Войти</button>
-<p class="status" id="loginMsg"></p>
-</div>
-<div id="teacherApp">
-<div class="panel">
-<div class="row"><div><h2>Создать код для класса</h2></div><div><button id="logout" type="button">Выйти</button></div></div>
-<div class="row">
-<div><label for="variant">Вариант</label><select id="variant"><option value="1">Вариант 1</option><option value="2">Вариант 2</option></select></div>
-<div><label for="customCode">Код для класса</label><input id="customCode" type="text" maxlength="40" placeholder="Придумайте код"></div>
-<div><button id="make" type="button">Создать код на 2 часа</button></div>
-</div>
-<p class="status" id="codeMsg"></p><p>Код действует 2 часа и подходит всему классу. Каждый ученик сможет пройти тест один раз.</p>
-</div>
-<div class="panel">
-<div class="row"><div><h2>Результаты учеников</h2></div><div><button id="refresh" type="button">Обновить</button></div></div>
-<div class="tablebox"><table><thead><tr><th>Фамилия и имя</th><th>Вариант</th><th>Баллы</th><th>Статус</th><th>Начало</th><th>Завершение</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p class="status" id="resultMsg"></p>
-</div>
-</div>
-<script>
-const URL="https://tfmyoffrpaqubgesnqoj.supabase.co";
-const KEY="sb_publishable_obnM0kZ6JPLrOtj5JFnKvw_z-a9paVz";
-const API=URL+"/functions/v1/pravoved-api";
-const $=id=>document.getElementById(id);
-let teacherToken="";
-async function request(data,login=false){
- const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY,"Authorization":"Bearer "+(login?"":teacherToken)},body:JSON.stringify(data)});
- const j=await r.json();if(!r.ok)throw Error(j.error||"Ошибка запроса");return j;
-}
-function showApp(ok){$("loginPanel").style.display=ok?"none":"block";$("teacherApp").style.display=ok?"block":"none";if(ok)load();}
-async function login(){
- try{$("loginMsg").textContent="Проверяем…";const d=await request({action:"teacher_login",password:$("password").value},true);teacherToken=d.token;$("password").value="";$("loginMsg").textContent="";showApp(true);}
- catch(e){$("loginMsg").textContent=e.message;}
-}
-$("loginBtn").addEventListener("click",login);
-$("password").addEventListener("keydown",e=>{if(e.key==="Enter")login();});
-$("logout").addEventListener("click",()=>{teacherToken="";showApp(false);});
-$("make").addEventListener("click",async()=>{
- try{$("codeMsg").textContent="Создаём…";const d=await request({action:"teacher_codes",variant:Number($("variant").value),code:$("customCode").value});$("codeMsg").textContent="Код: "+d.code+". Действует до: "+new Date(d.expires_at).toLocaleString("ru-RU");$("customCode").value="";}
- catch(e){$("codeMsg").textContent=e.message;}
-});
-$("refresh").addEventListener("click",load);
-async function load(){
- try{$("resultMsg").textContent="Загружаем…";const d=await request({action:"teacher_results"});$("rows").innerHTML="";
- if(!d.results.length)$("rows").innerHTML="<tr><td colspan='6'>Пока нет результатов</td></tr>";
- d.results.forEach(x=>{const tr=document.createElement("tr");const values=[x.last_name+" "+x.first_name,"Вариант "+x.variant,x.score===null?"—":x.score+" / 10",x.status==="completed"?"Завершён":"В процессе",fmt(x.started_at),fmt(x.submitted_at)];values.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});$("rows").appendChild(tr);});
- $("resultMsg").textContent="Записей: "+d.results.length;
- }catch(e){$("resultMsg").textContent=e.message;}
-}
-function fmt(v){return v?new Date(v).toLocaleString("ru-RU"):"—";}
-showApp(false);
-</script>
-</body>
-</html>
+:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#eef3ff;background:#0b1220}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#1d3b62 0,transparent 55%),#0b1220;padding:22px}.wrap{width:min(100%,850px);margin:28px auto}.brand{font-size:13px;letter-spacing:.18em;color:#8db9ed;font-weight:800;margin-bottom:12px}.panel{background:#111c2d;border:1px solid #263b57;border-radius:22px;padding:clamp(20px,4vw,32px);margin:14px 0;box-shadow:0 18px 50px #0004}h1{font-size:clamp(25px,5vw,34px);margin:0 0 10px}h2{font-size:20px;margin:0 0 16px}p{color:#aebdd1;line-height:1.55}.field{display:block;margin:16px 0 7px;font-size:14px;color:#d7e4f6}input,select{width:100%;background:#0b1422;border:1px solid #344a66;border-radius:11px;padding:14px;color:#fff;font-size:16px}button{border:0;border-radius:11px;background:#3b8cff;color:white;padding:14px 18px;font-size:15px;font-weight:750;cursor:pointer}.wide{width:100%;margin-top:17px}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.error{color:#ff9d9d}.ok{color:#9bd8b0}.hidden{display:none}.hint{font-size:13px;color:#8093aa}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:540px}th,td{text-align:left;padding:13px 10px;border-bottom:1px solid #263b57;font-size:14px}th{color:#94b9e4;font-weight:700}td{color:#e4edf9}.small{background:#263a52;padding:10px 13px}.foot{font-size:12px;color:#71859f;margin-top:16px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+</style></head><body><main class="wrap"><div class="brand">PRAVOVED · IQ / TEACHER</div>
+<section class="panel" id="login"><h1>Кабинет учителя</h1><p>Войдите по ссылке, которая придёт на вашу почту. Пароль вводить не нужно.</p><label class="field" for="email">Email учителя</label><input id="email" type="email" autocomplete="email" placeholder="teacher@example.com"><button class="wide" id="sendLink">Отправить ссылку для входа</button><p id="loginMsg" class="hint" aria-live="polite"></p></section>
+<section class="hidden" id="dashboard">
+<div class="panel"><div class="top"><div><h1>Панель управления</h1><p id="userEmail"></p></div><button class="small" id="logout">Выйти</button></div></div>
+<div class="panel"><h2>Создать код доступа</h2><p>Код будет действовать два часа. Учитель сообщает его ученикам.</p><div class="row"><div><label class="field" for="code">Придумайте код</label><input id="code" maxlength="16" placeholder="Например, PRAVO26"></div><div><label class="field" for="variant">Вариант теста</label><select id="variant"><option value="1">Вариант 1</option><option value="2">Вариант 2</option></select></div></div><button class="wide" id="makeCode">Создать код на 2 часа</button><p id="codeMsg" aria-live="polite"></p></div>
+<div class="panel"><div class="top"><h2>Результаты учеников</h2><button class="small" id="refresh">Обновить</button></div><div class="tablewrap"><table><thead><tr><th>Ученик</th><th>Вариант</th><th>Баллы</th><th>Статус</th><th>Начало</th></tr></thead><tbody id="results"><tr><td colspan="5">Загрузка…</td></tr></tbody></table></div><p class="hint">Показываются последние 200 попыток.</p></div>
+</section><div class="foot">Данные тестирования доступны только авторизованному учителю.</div></main>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const URL="https://bzriouszcvguorrqwnok.supabase.co",KEY="sb_publishable_iV4yiHwaE5HI45F1y8bLCQ_QiuKxF-N",API=URL+"/functions/v1/pravoved-api";
+const supabase=createClient(URL,KEY);const $=id=>document.getElementById(id);let session=null;
+async function api(body){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error||"Ошибка");return j}
+function show(){const yes=!!session;$("login").classList.toggle("hidden",yes);$("dashboard").classList.toggle("hidden",!yes);if(yes){$("userEmail").textContent=session.user.email;loadResults()}}
+$("sendLink").onclick=async()=>{const email=$("email").value.trim();$("loginMsg").textContent="Отправляем ссылку…";const {error}=await supabase.auth.signInWithOtp({email,options:{emailRedirectTo:location.href}});$("loginMsg").textContent=error?error.message:"Если адрес разрешён для учителя, на почту придёт ссылка для входа.";$("loginMsg").className=error?"error":"ok"};
+$("makeCode").onclick=async()=>{const el=$("codeMsg");el.textContent="Создаём…";try{const r=await api({action:"teacher_create_code",code:$("code").value,variant:Number($("variant").value)});el.className="ok";el.textContent="Код создан. Вариант "+r.variant+". Действует до "+new Date(r.expires_at).toLocaleString("ru-RU");$("code").value=""}catch(e){el.className="error";el.textContent=e.message}};
+async function loadResults(){const body=$("results");body.innerHTML="<tr><td colspan='5'>Загрузка…</td></tr>";try{const r=await api({action:"teacher_results"});body.innerHTML="";if(!r.results.length){body.innerHTML="<tr><td colspan='5'>Пока нет результатов</td></tr>";return}for(const x of r.results){const tr=document.createElement("tr");const vals=[x.full_name,"Вариант "+x.variant,x.score+"/10",x.status==="completed"?"Завершён":"В процессе",new Date(x.started_at).toLocaleString("ru-RU")];for(const v of vals){const td=document.createElement("td");td.textContent=v;tr.append(td)}body.append(tr)}}catch(e){body.innerHTML="";const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent=e.message;td.className="error";tr.append(td);body.append(tr)}}
+$("refresh").onclick=loadResults;$("logout").onclick=async()=>{await supabase.auth.signOut();session=null;show()};
+supabase.auth.onAuthStateChange((_event,s)=>{session=s;show()});const {data:{session:initial}}=await supabase.auth.getSession();session=initial;show();
+</script></body></html>
